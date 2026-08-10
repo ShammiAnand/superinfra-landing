@@ -21,6 +21,11 @@ Everything here is served from the site — e.g. `https://superinfra.tech/assets
 | `logo.svg`, `logo-{256,512,1024}.png` | Primary. Paper circle. Default for light backgrounds. |
 | `logo-dark.svg`, `logo-dark-{256,512,1024}.png` | Ink circle. The run mark carries a hairline ring so it holds its silhouette against the dark field. |
 | `logo-bare.svg`, `logo-bare-1024.png` | Triangle only, no circle, transparent. For placing on your own shape or background. |
+| `logo-{16,32,48}.png` | Small raster fallbacks. |
+
+`public/favicon.svg` is written from `logo.svg` by the same script, so the browser tab matches everything else. The site's nav, whitepaper card, and footer use `logo-dark.svg` — the page background is paper, so the light variant's circle would vanish and leave three floating marks.
+
+At a true 16px the three marks stop resolving. Retina tabs render 32px, where it reads fine; if you ever need a 1x-only placement, use a single mark from `mark-triad.svg` instead.
 
 ## Profile photos
 

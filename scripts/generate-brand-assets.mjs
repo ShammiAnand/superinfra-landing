@@ -15,7 +15,8 @@ import sharp from "sharp";
 
 const execFile = promisify(execFileCallback);
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "assets");
+const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
+const OUT = join(PUBLIC, "assets");
 
 const PURPLE = "#6650E8";
 const INK = "#17131F";
@@ -198,6 +199,16 @@ async function main() {
 
   for (const [name, source] of Object.entries(SOURCES)) {
     await writeFile(join(OUT, name), `${source}\n`);
+  }
+
+  // The site's favicon is the logo itself, so the tab matches every other
+  // placement. Written to public/, not public/assets/.
+  await writeFile(join(PUBLIC, "favicon.svg"), `${SOURCES["logo.svg"]}\n`);
+  for (const size of [16, 32, 48]) {
+    await sharp(Buffer.from(SOURCES["logo.svg"]), { density: 600 })
+      .resize(size, size)
+      .png({ compressionLevel: 9 })
+      .toFile(join(OUT, `logo-${size}.png`));
   }
 
   for (const variant of ["light", "dark"]) {
