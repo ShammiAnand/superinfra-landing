@@ -42,9 +42,22 @@ app/
   BrandMarks.tsx          brand symbol and wordmark
   globals.css             design tokens and section styles
 public/                   static assets and the product whitepaper
-scripts/generate-whitepaper.py
-                          regenerates public/superinfra-whitepaper.pdf (reportlab)
+  assets/                 brand marks, profile photos, banners — see assets/README.md
+scripts/
+  generate-whitepaper.py  regenerates public/superinfra-whitepaper.pdf (reportlab)
+  generate-brand-assets.mjs
+                          regenerates public/assets/ from the mark geometry
 ```
+
+## Brand assets
+
+Profile photos, social banners, and the mark exports live in `public/assets/` and are generated from the CSS that draws the mark on the site:
+
+```bash
+node scripts/generate-brand-assets.mjs
+```
+
+See [`public/assets/README.md`](public/assets/README.md) for the file-by-file guide. Requires headless Chrome for the banner renders.
 
 ## Whitepaper
 
