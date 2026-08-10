@@ -51,29 +51,45 @@ function bars(fills) {
 
 // The three product marks, exactly as the site renders them.
 const MARKS = {
-  control: { container: `<path d="${roundedRect(0, 0, 100, 100, [30, 30, 30, 30])}" fill="${PURPLE}"/>`, rotate: -7 },
-  run: { container: `<circle cx="50" cy="50" r="50" fill="${INK}"/>`, rotate: 0 },
-  evidence: { container: `<path d="${roundedRect(0, 0, 100, 100, [30, 30, 160 / 3, 160 / 3])}" fill="${GREEN}"/>`, rotate: 7 },
+  control: { shape: (a) => `<path d="${roundedRect(0, 0, 100, 100, [30, 30, 30, 30])}" fill="${PURPLE}" ${a}/>`, rotate: -7 },
+  run: { shape: (a) => `<circle cx="50" cy="50" r="50" fill="${INK}" ${a}/>`, rotate: 0 },
+  evidence: { shape: (a) => `<path d="${roundedRect(0, 0, 100, 100, [30, 30, 160 / 3, 160 / 3])}" fill="${GREEN}" ${a}/>`, rotate: 7 },
 };
 
-function markTile(name, barFills = [WHITE, WHITE, WHITE]) {
-  const { container, rotate } = MARKS[name];
-  return `<g transform="rotate(${rotate} 50 50)">${container}${bars(barFills)}</g>`;
+function markTile(name, { barFills = [WHITE, WHITE, WHITE], outline = "" } = {}) {
+  const { shape, rotate } = MARKS[name];
+  return `<g transform="rotate(${rotate} 50 50)">${shape(outline)}${bars(barFills)}</g>`;
 }
-
-/**
- * The combined mark: one container carrying all three brand colours at once.
- * Built for small sizes, where the three separate marks lose their silhouettes.
- */
-function fusedTile({ container, barFills }) {
-  return `<path d="${roundedRect(0, 0, 100, 100, [28, 28, 38, 38])}" fill="${container}"/>${bars(barFills)}`;
-}
-
-const FUSED_LIGHT = { container: PAPER, barFills: [PURPLE, INK, GREEN] };
-const FUSED_DARK = { container: INK, barFills: [PURPLE, PAPER, "#7FA98F"] };
 
 const svg = (viewBox, body, width, height) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${width}" height="${height}" role="img">${body}</svg>`;
+
+// The logo: the three marks set as a triangle — control plane and governed run
+// above, verified evidence below — enclosed in a circle. Tile centres are placed
+// so the marks' rotated corners stay clear of the circle's edge.
+const TILE = 36;
+const TRIANGLE = [
+  { name: "control", cx: 31, cy: 38 },
+  { name: "run", cx: 69, cy: 38 },
+  { name: "evidence", cx: 50, cy: 71.5 },
+];
+
+/**
+ * @param field  fill of the enclosing circle
+ * @param bare   omit the circle, leaving the triangle on transparency
+ */
+function logoMark({ field = PAPER, bare = false } = {}) {
+  // On an ink field the run mark's own ink circle would disappear, so it gets a
+  // hairline ring in the field colour to hold its silhouette.
+  const needsOutline = field === INK;
+  const triangle = TRIANGLE.map(({ name, cx, cy }) => {
+    const outline =
+      needsOutline && name === "run" ? `stroke="${PAPER}" stroke-width="3" stroke-opacity=".9"` : "";
+    const scale = TILE / 100;
+    return `<g transform="translate(${cx - TILE / 2} ${cy - TILE / 2}) scale(${scale})">${markTile(name, { outline })}</g>`;
+  }).join("");
+  return (bare ? "" : `<circle cx="50" cy="50" r="50" fill="${field}"/>`) + triangle;
+}
 
 /** Three marks in a row, as shown in the site's purpose lockups. */
 function triadRow() {
@@ -83,29 +99,27 @@ function triadRow() {
   return svg("-10 -10 376 120", body, 376, 120);
 }
 
-/** Square avatar: full-bleed field with the fused mark centred at 58%. */
+/**
+ * Square profile photo: a full-bleed field in the logo's own circle colour, so
+ * the circular crop every platform applies lands exactly on the logo's edge.
+ */
 function avatar(variant) {
   const field = variant === "dark" ? INK : PAPER;
-  const mark = variant === "dark" ? FUSED_LIGHT : FUSED_DARK;
-  // 70% keeps the squircle's corners clear of the circular crop every social
-  // platform applies to profile photos.
-  const size = 70;
-  const offset = (100 - size) / 2;
-  const body =
-    `<rect width="100" height="100" fill="${field}"/>` +
-    `<g transform="translate(${offset} ${offset}) scale(${size / 100})">${fusedTile(mark)}</g>`;
+  const body = `<rect width="100" height="100" fill="${field}"/>${logoMark({ field, bare: true })}`;
   return svg("0 0 100 100", body, 100, 100);
 }
 
 const SOURCES = {
+  "logo.svg": svg("0 0 100 100", logoMark({ field: PAPER }), 100, 100),
+  "logo-dark.svg": svg("0 0 100 100", logoMark({ field: INK }), 100, 100),
+  "logo-bare.svg": svg("0 0 100 100", logoMark({ bare: true }), 100, 100),
   "mark-triad.svg": triadRow(),
-  "mark-fused-light.svg": svg("0 0 100 100", fusedTile(FUSED_LIGHT), 100, 100),
-  "mark-fused-dark.svg": svg("0 0 100 100", fusedTile(FUSED_DARK), 100, 100),
   "avatar-light.svg": avatar("light"),
   "avatar-dark.svg": avatar("dark"),
 };
 
 const AVATAR_SIZES = [128, 256, 400, 512, 800, 1024];
+const LOGO_SIZES = [256, 512, 1024];
 
 // Banners carry the wordmark, so they are rendered in a real browser with the
 // live Geist webfont rather than rasterised from SVG against a guessed font.
@@ -159,8 +173,8 @@ function bannerHtml({ width, height, scale, tagline, safeBottom }, fontCss) {
                          radial-gradient(circle at 12% 88%,rgba(70,111,89,.32),transparent 42%);
         background-size:${44 * scale}px ${44 * scale}px,${44 * scale}px ${44 * scale}px,100% 100%,100% 100%}
   main{position:relative;display:flex;align-items:center;gap:${44 * scale}px}
-  .marks{display:flex;align-items:center;gap:${18 * scale}px;flex:none}
-  .marks img{width:${74 * scale}px;height:${74 * scale}px;display:block}
+  .marks{display:flex;align-items:center;flex:none}
+  .marks img{width:${112 * scale}px;height:${112 * scale}px;display:block}
   .rule{width:1px;height:${76 * scale}px;background:rgba(255,255,255,.14);flex:none}
   h1{font-size:${64 * scale}px;font-weight:640;letter-spacing:-.05em;line-height:1}
   p{margin-top:${16 * scale}px;font-size:${20 * scale}px;font-weight:400;line-height:1.45;
@@ -169,9 +183,7 @@ function bannerHtml({ width, height, scale, tagline, safeBottom }, fontCss) {
     font-size:${12 * scale}px;letter-spacing:.16em;color:#DFFF67}
 </style></head>
 <body><div class="grid"></div><main>
-  <div class="marks">
-    <img src="mark-control.svg" alt=""><img src="mark-run.svg" alt=""><img src="mark-evidence.svg" alt="">
-  </div>
+  <div class="marks"><img src="logo-dark.svg" alt=""></div>
   <div class="rule"></div>
   <div>
     <h1>superinfra</h1>
@@ -198,10 +210,19 @@ async function main() {
     }
   }
 
-  // Transparent mark exports for slide decks and dark or light placements.
-  for (const name of ["mark-fused-light", "mark-fused-dark", "mark-triad"]) {
+  for (const variant of ["logo", "logo-dark"]) {
+    const source = Buffer.from(SOURCES[`${variant}.svg`]);
+    for (const size of LOGO_SIZES) {
+      await sharp(source, { density: 600 })
+        .resize(size, size)
+        .png({ compressionLevel: 9 })
+        .toFile(join(OUT, `${variant}-${size}.png`));
+    }
+  }
+
+  // Transparent exports for slide decks and dark or light placements.
+  for (const [name, width] of [["logo-bare", 1024], ["mark-triad", 1504]]) {
     const source = Buffer.from(SOURCES[`${name}.svg`]);
-    const width = name === "mark-triad" ? 1504 : 1024;
     await sharp(source, { density: 600 })
       .resize({ width, background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png({ compressionLevel: 9 })
@@ -209,9 +230,7 @@ async function main() {
   }
 
   const work = await mkdtemp(join(tmpdir(), "superinfra-brand-"));
-  for (const name of ["control", "run", "evidence"]) {
-    await writeFile(join(work, `mark-${name}.svg`), svg("-6 -6 112 112", markTile(name), 112, 112));
-  }
+  await writeFile(join(work, "logo-dark.svg"), SOURCES["logo-dark.svg"]);
 
   const fontCss = await inlineFontCss(
     "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@600&display=swap",

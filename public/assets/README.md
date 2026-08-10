@@ -1,23 +1,35 @@
 # Brand assets
 
-Generated, not hand-edited. Regenerate after any change to the brand marks:
+<img src="logo-512.png" alt="Superinfra logo" width="160">
+
+The logo sets the three product marks as a triangle inside a circle — **control plane** and **governed run** above, **verified evidence** below. Each mark keeps its own silhouette, colour, and tilt exactly as the site draws it.
+
+Generated, not hand-edited. Regenerate after any change to the marks:
 
 ```bash
 node scripts/generate-brand-assets.mjs
 ```
 
-The mark geometry is derived from the live `.purpose-glyph` rules in `app/globals.css`, so the exports and the site cannot drift apart. Banners are rendered in headless Chrome with the Geist webfont inlined, so the wordmark is real type rather than a system fallback.
+Geometry is derived from the live `.purpose-glyph` rules in `app/globals.css`, so the exports and the site cannot drift apart. Banners are rendered in headless Chrome with the Geist webfont inlined, so the wordmark is real type rather than a system fallback.
 
-Everything here is served from the site — e.g. `https://superinfra.tech/assets/avatar-dark-512.png`.
+Everything here is served from the site — e.g. `https://superinfra.tech/assets/logo-512.png`.
 
-## Profile photos
-
-Square, safe inside the circular crop every platform applies. Use `dark` on light-themed profiles and `light` on dark-themed ones.
+## Logo
 
 | File | Use |
 |---|---|
-| `avatar-dark-{128,256,400,512,800,1024}.png` | Ink field, paper mark. Default profile photo. |
-| `avatar-light-{128,256,400,512,800,1024}.png` | Paper field, ink mark. |
+| `logo.svg`, `logo-{256,512,1024}.png` | Primary. Paper circle. Default for light backgrounds. |
+| `logo-dark.svg`, `logo-dark-{256,512,1024}.png` | Ink circle. The run mark carries a hairline ring so it holds its silhouette against the dark field. |
+| `logo-bare.svg`, `logo-bare-1024.png` | Triangle only, no circle, transparent. For placing on your own shape or background. |
+
+## Profile photos
+
+Square, with a full-bleed field in the logo's own circle colour — the circular crop every platform applies lands exactly on the logo's edge.
+
+| File | Use |
+|---|---|
+| `avatar-dark-{128,256,400,512,800,1024}.png` | Ink field. Default profile photo. |
+| `avatar-light-{128,256,400,512,800,1024}.png` | Paper field. |
 | `avatar-dark.svg`, `avatar-light.svg` | Vector sources. |
 
 ## Banners
@@ -32,9 +44,7 @@ Square, safe inside the circular crop every platform applies. Use `dark` on ligh
 
 | File | Use |
 |---|---|
-| `mark-fused-light.svg`, `mark-fused-dark.svg` | The combined mark: one container carrying all three brand colours. Built for small sizes. |
-| `mark-triad.svg`, `mark-triad-1504.png` | The three product marks in a row — control plane, governed run, verified evidence. |
-| `mark-fused-{light,dark}-1024.png` | Transparent PNG exports for decks. |
+| `mark-triad.svg`, `mark-triad-1504.png` | The three marks in a row, matching the purpose lockups on the site. For explaining the system, not as a logo. |
 
 ## Palette
 

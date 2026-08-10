@@ -1,3 +1,5 @@
+<img src="public/assets/logo-512.png" alt="Superinfra" width="120">
+
 # Superinfra — Landing
 
 Marketing site for Superinfra. Static-rendered Next.js App Router build, deployed on Vercel at [superinfra.tech](https://superinfra.tech).
@@ -51,7 +53,7 @@ scripts/
 
 ## Brand assets
 
-Profile photos, social banners, and the mark exports live in `public/assets/` and are generated from the CSS that draws the mark on the site:
+The logo sets the three product marks — control plane, governed run, verified evidence — as a triangle inside a circle. It, the profile photos, and the social banners live in `public/assets/` and are generated from the CSS that draws the marks on the site:
 
 ```bash
 node scripts/generate-brand-assets.mjs
