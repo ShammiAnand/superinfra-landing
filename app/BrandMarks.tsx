@@ -13,10 +13,8 @@ export function BrandSymbol({ purpose="control", label }: { purpose?:MarkPurpose
  * the social exports are all the same artwork.
  */
 export function BrandLogo({ size=40 }: { size?:number }) {
-  // The ink circle, not the paper one: the page background is paper, so the
-  // light variant's container would vanish and leave three floating marks.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="brand-logo" src="/assets/logo-dark.svg" alt="" width={size} height={size} />;
+  return <img className="brand-logo" src="/assets/logo.svg" alt="" width={size} height={size} />;
 }
 
 export function BrandWordmark({ compact=false }: { compact?:boolean }) {
