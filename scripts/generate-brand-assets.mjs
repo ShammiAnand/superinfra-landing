@@ -204,7 +204,8 @@ async function main() {
   // The site's favicon is the logo itself, so the tab matches every other
   // placement. Written to public/, not public/assets/.
   await writeFile(join(PUBLIC, "favicon.svg"), `${SOURCES["logo.svg"]}\n`);
-  for (const size of [16, 32, 48]) {
+  // 180 for apple-touch-icon, 192 for the web manifest.
+  for (const size of [16, 32, 48, 180, 192]) {
     await sharp(Buffer.from(SOURCES["logo.svg"]), { density: 600 })
       .resize(size, size)
       .png({ compressionLevel: 9 })
@@ -260,9 +261,11 @@ async function main() {
       `--screenshot=${join(work, `${banner.name}.png`)}`,
       `file://${page}`,
     ]);
+    // Quantised: WhatsApp and some other link unfurlers give up on large
+    // images, and the gradients palettise without visible banding.
     await sharp(join(work, `${banner.name}.png`))
       .resize(banner.width, banner.height)
-      .png({ compressionLevel: 9 })
+      .png({ compressionLevel: 9, palette: true, quality: 90, effort: 10 })
       .toFile(join(OUT, `${banner.name}-${banner.width}x${banner.height}.png`));
   }
 

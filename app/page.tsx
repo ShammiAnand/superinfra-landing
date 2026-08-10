@@ -16,7 +16,7 @@ export default function Home() {
           <a href="#whitepaper">Whitepaper</a>
           <a href="#about">About</a>
         </div>
-        <a className="button button-small" href="mailto:founders@superinfra.tech?subject=Superinfra%20private%20beta">Join the private beta <kbd>E</kbd></a>
+        <a className="button button-small" href="mailto:founders@superinfra.tech?subject=Superinfra%20private%20beta"><span className="cta-long">Join the private beta</span><span className="cta-short">Join beta</span> <kbd>E</kbd></a>
       </nav>
 
       <section className="hero shell" id="top">
