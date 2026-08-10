@@ -132,10 +132,29 @@ export default function InfrastructureGraph() {
     const draw = () => {
       const width = wrapper.clientWidth;
       const compact = width < 720;
-      const height = compact ? 600 : Math.max(470, Math.min(560, width * .52));
-      const marginX = compact ? 50 : 58;
+      // Six lanes side by side collapse into unreadable slivers on a phone, so
+      // narrow screens transpose the layout: each lane becomes a full-width band
+      // and the flow reads top to bottom instead of left to right.
+      const stacked = width < 640;
+      const height = stacked ? 760 : compact ? 600 : Math.max(470, Math.min(560, width * .52));
+      const marginX = stacked ? 30 : compact ? 50 : 58;
       const laneGap = (width - marginX * 2) / 5;
       const rowGap = (height - 110) / 4;
+      const bandTop = 22;
+      const bandGap = (height - bandTop - 30) / laneLabels.length;
+
+      // Position within a band: nodes are spread evenly across the width rather
+      // than parked on their desktop row, so no band is left with holes in it.
+      const slot = new Map<string, [number, number]>();
+      if (stacked) {
+        const byLane = new Map<number, GraphNode[]>();
+        for (const node of nodes) byLane.set(node.lane, [...(byLane.get(node.lane) ?? []), node]);
+        for (const list of byLane.values()) {
+          list.sort((a, b) => a.row - b.row);
+          list.forEach((node, i) => slot.set(node.id, [i, list.length]));
+        }
+      }
+      const bandCentre = (lane: number) => bandTop + (lane + .5) * bandGap;
       svg.attr("viewBox", `0 0 ${width} ${height}`).attr("height", height);
       svg.selectAll("*").remove();
       const graphNodes: GraphNode[] = nodes.map((node) => {
@@ -148,9 +167,16 @@ export default function InfrastructureGraph() {
       defs.append("marker").attr("id","arrow-control").attr("viewBox","0 -5 10 10").attr("refX",15).attr("refY",0).attr("markerWidth",4).attr("markerHeight",4).attr("orient","auto")
         .append("path").attr("d","M0,-4L9,0L0,4").attr("fill","#85799a");
       if (organized) {
+        if (stacked) {
+          svg.append("g").selectAll("rect").data(laneLabels).join("rect").attr("class","cluster-zone")
+            .attr("x",8).attr("y",(_,i)=>bandTop+i*bandGap+3).attr("width",width-16).attr("height",bandGap-6).attr("rx",12);
+          svg.append("g").selectAll("text").data(laneLabels).join("text").attr("class","lane-label")
+            .attr("x",16).attr("y",(_,i)=>bandTop+i*bandGap+15).attr("text-anchor","start").text((d)=>d);
+        } else {
         svg.append("g").selectAll("rect").data(laneLabels).join("rect").attr("class","cluster-zone").attr("x",(_,i)=>Math.max(8,marginX+i*laneGap-laneGap*.43)).attr("y",12).attr("width",laneGap*.86).attr("height",height-34).attr("rx",12);
         svg.append("g").selectAll("text").data(laneLabels).join("text").attr("class","lane-label").attr("x",(_,i)=>marginX+i*laneGap).attr("y",29).attr("text-anchor","middle").text((d)=>d);
-        svg.append("g").selectAll("line").data(laneLabels).join("line").attr("class","lane-guide").attr("x1",(_,i)=>marginX+i*laneGap).attr("x2",(_,i)=>marginX+i*laneGap).attr("y1",42).attr("y2",height-32);
+        }
+        if (!stacked) svg.append("g").selectAll("line").data(laneLabels).join("line").attr("class","lane-guide").attr("x1",(_,i)=>marginX+i*laneGap).attr("x2",(_,i)=>marginX+i*laneGap).attr("y1",42).attr("y2",height-32);
       }
       const link = svg.append("g").selectAll("path").data(graphLinks).join("path").attr("class",(d)=>`topology-link ${d.flow}`).attr("marker-end","url(#arrow-control)");
       const node = svg.append("g").selectAll<SVGGElement,GraphNode>("g").data(graphNodes).join("g")
@@ -173,9 +199,17 @@ export default function InfrastructureGraph() {
       action.append("circle").attr("class","action-halo").attr("r",10);
       action.append("circle").attr("class","action-dot").attr("r",4);
       action.append("text").attr("class","action-tag").attr("x",9).attr("y",3).text((d)=>d.tag);
-      const targetX=(d:GraphNode)=>organized?marginX+d.lane*laneGap:fragmentedLayout[d.id][0]*width;
-      const targetY=(d:GraphNode)=>organized?64+d.row*rowGap:fragmentedLayout[d.id][1]*height;
-      const simulation=forceSimulation(graphNodes).force("link",forceLink<GraphNode,GraphLink>(graphLinks).id((d)=>d.id).distance(compact?70:90).strength(.08)).force("charge",forceManyBody().strength(compact?-70:-105)).force("collide",forceCollide<GraphNode>().radius(39)).force("x",forceX<GraphNode>(targetX).strength(.92)).force("y",forceY<GraphNode>(targetY).strength(.92));
+      const targetX=(d:GraphNode)=>{
+        if(!organized) return fragmentedLayout[d.id][0]*width;
+        if(stacked){const[i,n]=slot.get(d.id)??[0,1];return marginX+(i+.5)*((width-marginX*2)/n);}
+        return marginX+d.lane*laneGap;
+      };
+      const targetY=(d:GraphNode)=>{
+        if(!organized) return fragmentedLayout[d.id][1]*height;
+        if(stacked) return bandCentre(d.lane)+6;
+        return 64+d.row*rowGap;
+      };
+      const simulation=forceSimulation(graphNodes).force("link",forceLink<GraphNode,GraphLink>(graphLinks).id((d)=>d.id).distance(compact?70:90).strength(.08)).force("charge",forceManyBody().strength(compact?-70:-105)).force("collide",forceCollide<GraphNode>().radius(stacked?30:39)).force("x",forceX<GraphNode>(targetX).strength(.92)).force("y",forceY<GraphNode>(targetY).strength(.92));
       node.call(drag<SVGGElement,GraphNode>().on("start",(event,d)=>{if(!event.active)simulation.alphaTarget(.18).restart();d.fx=d.x;d.fy=d.y;}).on("drag",(event,d)=>{d.fx=event.x;d.fy=event.y;}).on("end",(event,d)=>{if(!event.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;}));
       simulation.on("tick",()=>{
         link.attr("d",(d)=>{const a=d.source as GraphNode,b=d.target as GraphNode,x1=a.x??0,y1=a.y??0,x2=b.x??0,y2=b.y??0,bend=Math.max(18,Math.abs(x2-x1)*.18);return `M${x1},${y1} C${x1+bend},${y1} ${x2-bend},${y2} ${x2},${y2}`;});
